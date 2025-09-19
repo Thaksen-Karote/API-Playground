@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Me-API Playground</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: white;
+        }
+        
+        h1, h2, h3 {
+            color: black;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .section {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        
+        button {
+            padding: 8px 15px;
+            margin: 5px;
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background-color: #e0e0e0;
+        }
+        
+        input[type="text"] {
+            padding: 8px;
+            width: 300px;
+            border: 1px solid #ccc;
+        }
+        
+        .result {
+            background-color: #f9f9f9;
+            padding: 10px;
+            margin: 10px 0;
+            border-left: 3px solid #ccc;
+        }
+        
+        .error {
+            color: red;
+            background-color: #ffe6e6;
+            padding: 10px;
+            border: 1px solid red;
+        }
+        
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+        
+        ul {
+            list-style-type: disc;
+            margin-left: 20px;
+        }
+        
+        .api-endpoint {
+            background-color: #f5f5f5;
+            padding: 5px;
+            margin: 5px 0;
+            font-family: monospace;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Me-API Playground</h1>
+        <p>Simple interface to test your personal API</p>
+
+        <!-- Health Check -->
+        <div class="section">
+            <h2>API Health Status</h2>
+            <button onclick="checkHealth()">Check API Health</button>
+            <div id="health-result"></div>
+        </div>
+
+        <!-- Profile Section -->
+        <div class="section">
+            <h2>Profile Information</h2>
+            <button onclick="loadProfile()">Get Profile</button>
+            <div id="profile-result"></div>
+        </div>
+
+        <!-- Skills Section -->
+        <div class="section">
+            <h2>Skills</h2>
+            <button onclick="loadSkills()">Get All Skills</button>
+            <button onclick="loadTopSkills()">Get Top 3 Skills</button>
+            <div id="skills-result"></div>
+        </div>
+
+        <!-- Projects Section -->
+        <div class="section">
+            <h2>Projects</h2>
+            <button onclick="loadProjects()">Get All Projects</button>
+            <br><br>
+            <label>Filter by skill: </label>
+            <input type="text" id="skill-filter" placeholder="e.g., python">
+            <button onclick="loadProjectsBySkill()">Filter Projects</button>
+            <div id="projects-result"></div>
+        </div>
+
+        <!-- Work Experience -->
+        <div class="section">
+            <h2>Work Experience</h2>
+            <button onclick="loadWork()">Get Work Experience</button>
+            <div id="work-result"></div>
+        </div>
+
+
+        <!-- API Endpoints Reference -->
+        <div class="section">
+            <h2>Available API Endpoints</h2>
+            <p>Your API is running on: <strong>http://localhost:5000</strong></p>
+            
+            <h3>Endpoints:</h3>
+            <div class="api-endpoint">GET /health - Check API status</div>
+            <div class="api-endpoint">GET /profile - Get complete profile</div>
+            <div class="api-endpoint">PUT /profile - Update profile</div>
+            <div class="api-endpoint">GET /skills - Get all skills</div>
+            <div class="api-endpoint">GET /skills/top - Get top 3 skills</div>
+            <div class="api-endpoint">GET /projects - Get all projects</div>
+            <div class="api-endpoint">GET /projects?skill=python - Filter projects by skill</div>
+            <div class="api-endpoint">GET /work - Get work experience</div>
+
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+
+        function showLoading(elementId) {
+            document.getElementById(elementId).innerHTML = '<p class="loading">Loading...</p>';
+        }
+
+        function showError(elementId, message) {
+            document.getElementById(elementId).innerHTML = `<div class="error">Error: ${message}</div>`;
+        }
+
+        async function checkHealth() {
+            showLoading('health-result');
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                document.getElementById('health-result').innerHTML = `
+                    <div class="result">
+                        <strong>Status:</strong> ${data.status}<br>
+                        <strong>Message:</strong> ${data.message}
+                    </div>
+                `;
+            } catch (error) {
+                showError('health-result', 'Cannot connect to API. Make sure Flask app is running!');
+            }
+        }
+
+        async function loadProfile() {
+            showLoading('profile-result');
+            try {
+                const response = await fetch(`${API_BASE}/profile`);
+                const data = await response.json();
+                
+                const profile = data.profile;
+                let html = `<div class="result">
+                    <h3>Profile Details:</h3>
+                    <p><strong>Name:</strong> ${profile.fname || 'Not set'}</p>
+                    <p><strong>Email:</strong> ${profile.email || 'Not set'}</p>
+                    <p><strong>Education:</strong> ${profile.education || 'Not set'}</p>
+                </div>`;
+                
+                document.getElementById('profile-result').innerHTML = html;
+            } catch (error) {
+                showError('profile-result', error.message);
+            }
+        }
+
+        async function loadSkills() {
+            showLoading('skills-result');
+            try {
+                const response = await fetch(`${API_BASE}/skills`);
+                const skills = await response.json();
+                
+                let html = '<div class="result"><h3>All Skills:</h3><ul>';
+                skills.forEach(skill => {
+                    html += `<li>${skill.skill}</li>`;
+                });
+                html += '</ul></div>';
+                
+                document.getElementById('skills-result').innerHTML = html;
+            } catch (error) {
+                showError('skills-result', error.message);
+            }
+        }
+
+        async function loadTopSkills() {
+            showLoading('skills-result');
+            try {
+                const response = await fetch(`${API_BASE}/skills/top`);
+                const skills = await response.json();
+                
+                let html = '<div class="result"><h3>Top 3 Skills:</h3><ul>';
+                skills.forEach(skill => {
+                    html += `<li>${skill.skill}</li>`;
+                });
+                html += '</ul></div>';
+                
+                document.getElementById('skills-result').innerHTML = html;
+            } catch (error) {
+                showError('skills-result', error.message);
+            }
+        }
+
+        async function loadProjects() {
+            showLoading('projects-result');
+            try {
+                const response = await fetch(`${API_BASE}/projects`);
+                const projects = await response.json();
+                
+                let html = '<div class="result"><h3>All Projects:</h3>';
+                projects.forEach(project => {
+                    html += `
+                        <div style="margin-bottom: 15px; padding: 10px; border: 1px solid #ddd;">
+                            <h4>${project.title}</h4>
+                            <p>${project.description || 'No description'}</p>
+                            ${project.github_link ? `<p><strong>GitHub:</strong> <a href="${project.github_link}" target="_blank">${project.github_link}</a></p>` : ''}
+                            ${project.live_link ? `<p><strong>Live Link:</strong> <a href="${project.live_link}" target="_blank">${project.live_link}</a></p>` : ''}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                
+                document.getElementById('projects-result').innerHTML = html;
+            } catch (error) {
+                showError('projects-result', error.message);
+            }
+        }
+
+        async function loadProjectsBySkill() {
+            const skill = document.getElementById('skill-filter').value.trim();
+            if (!skill) {
+                alert('Please enter a skill to filter by');
+                return;
+            }
+            
+            showLoading('projects-result');
+            try {
+                const response = await fetch(`${API_BASE}/projects?skill=${encodeURIComponent(skill)}`);
+                const projects = await response.json();
+                
+                let html = `<div class="result"><h3>Projects filtered by "${skill}":</h3>`;
+                if (projects.length === 0) {
+                    html += '<p>No projects found with that skill.</p>';
+                } else {
+                    projects.forEach(project => {
+                        html += `
+                            <div style="margin-bottom: 15px; padding: 10px; border: 1px solid #ddd;">
+                                <h4>${project.title}</h4>
+                                <p>${project.description || 'No description'}</p>
+                                ${project.github_link ? `<p><strong>GitHub:</strong> <a href="${project.github_link}" target="_blank">${project.github_link}</a></p>` : ''}
+                            </div>
+                        `;
+                    });
+                }
+                html += '</div>';
+                
+                document.getElementById('projects-result').innerHTML = html;
+            } catch (error) {
+                showError('projects-result', error.message);
+            }
+        }
+
+        async function loadWork() {
+            showLoading('work-result');
+            try {
+                const response = await fetch(`${API_BASE}/work`);
+                const work = await response.json();
+                
+                let html = '<div class="result"><h3>Work Experience:</h3>';
+                work.forEach(job => {
+                    html += `
+                        <div style="margin-bottom: 15px; padding: 10px; border: 1px solid #ddd;">
+                            <h4>${job.position} at ${job.company}</h4>
+                            
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                
+                document.getElementById('work-result').innerHTML = html;
+            } catch (error) {
+                showError('work-result', error.message);
+            }
+        }
+
+        async function searchData() {
+            const query = document.getElementById('search-input').value.trim();
+            if (!query) {
+                alert('Please enter something to search for');
+                return;
+            }
+            
+            showLoading('search-result');
+            try {
+                const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                
+                let html = `<div class="result">
+                    <h3>Search Results for "${data.query}":</h3>
+                    <p>Found ${data.count} results</p>
+                `;
+                
+                if (data.results.length === 0) {
+                    html += '<p>No results found.</p>';
+                } else {
+                    html += '<ul>';
+                    data.results.forEach(result => {
+                        html += `<li><strong>${result.type}:</strong> ${result.name}</li>`;
+                    });
+                    html += '</ul>';
+                }
+                html += '</div>';
+                
+                document.getElementById('search-result').innerHTML = html;
+            } catch (error) {
+                showError('search-result', error.message);
+            }
+        }
+
+        // Load profile when page loads
+        window.onload = function() {
+            checkHealth();
+        };
+    </script>
+</body>
+</html>
